@@ -63,9 +63,7 @@ def test_file_overrides_default(tmp_path):
     """Config file value takes precedence over default."""
     os.environ.pop("MEMPALACE_PALACE_PATH", None)
     os.environ.pop("MEMPAL_PALACE_PATH", None)
-    (tmp_path / "config.json").write_text(
-        json.dumps({"palace_path": "/custom"}), encoding="utf-8"
-    )
+    (tmp_path / "config.json").write_text(json.dumps({"palace_path": "/custom"}), encoding="utf-8")
     cfg = MempalaceConfig(config_dir=str(tmp_path))
     assert cfg.palace_path == "/custom"
 
@@ -93,11 +91,13 @@ def test_binary_garbage_config_file(tmp_path):
 
 def test_nested_values_in_config(tmp_path):
     (tmp_path / "config.json").write_text(
-        json.dumps({
-            "palace_path": "/nested",
-            "hall_keywords": {"custom": ["kw1", "kw2"]},
-            "topic_wings": ["wing_a"],
-        }),
+        json.dumps(
+            {
+                "palace_path": "/nested",
+                "hall_keywords": {"custom": ["kw1", "kw2"]},
+                "topic_wings": ["wing_a"],
+            }
+        ),
         encoding="utf-8",
     )
     cfg = MempalaceConfig(config_dir=str(tmp_path))
@@ -187,3 +187,25 @@ def test_sanitize_content_null_byte_raises():
 def test_sanitize_content_custom_max_length():
     with pytest.raises(ValueError, match="maximum length"):
         sanitize_content("abcdef", max_length=5)
+
+
+# ── Unicode / diacritics support (#637) ──────────────────────────────
+
+
+def test_sanitize_name_unicode_accepted():
+    """Names with diacritics/non-ASCII letters are valid (#637)."""
+    assert sanitize_name("Pēteris") == "Pēteris"
+    assert sanitize_name("José") == "José"
+    assert sanitize_name("Müller") == "Müller"
+    assert sanitize_name("Ñoño") == "Ñoño"
+
+
+def test_sanitize_name_cjk_accepted():
+    """CJK characters should be accepted as valid names."""
+    assert sanitize_name("太郎") == "太郎"
+
+
+def test_sanitize_name_underscore_start_rejected():
+    """Names starting with underscore are still invalid."""
+    with pytest.raises(ValueError, match="invalid characters"):
+        sanitize_name("_hidden")

@@ -219,31 +219,31 @@ You say what you're looking for and boom, it already knows which wing to go to. 
 
 ```
   ┌─────────────────────────────────────────────────────────────┐
-  │  WING: Person                                              │
-  │                                                            │
-  │    ┌──────────┐  ──hall──  ┌──────────┐                    │
-  │    │  Room A  │            │  Room B  │                    │
-  │    └────┬─────┘            └──────────┘                    │
-  │         │                                                  │
-  │         ▼                                                  │
-  │    ┌──────────┐      ┌──────────┐                          │
-  │    │  Closet  │ ───▶ │  Drawer  │                          │
-  │    └──────────┘      └──────────┘                          │
-  └─────────┼──────────────────────────────────────────────────┘
+  │  WING: Person                                               │
+  │                                                             │
+  │    ┌──────────┐  ──hall──  ┌──────────┐                     │
+  │    │  Room A  │            │  Room B  │                     │
+  │    └────┬─────┘            └──────────┘                     │
+  │         │                                                   │
+  │         ▼                                                   │
+  │    ┌──────────┐      ┌──────────┐                           │
+  │    │  Closet  │ ───▶ │  Drawer  │                           │
+  │    └──────────┘      └──────────┘                           │
+  └─────────┼───────────────────────────────────────────────────┘
             │
           tunnel
             │
-  ┌─────────┼──────────────────────────────────────────────────┐
-  │  WING: Project                                             │
-  │         │                                                  │
-  │    ┌────┴─────┐  ──hall──  ┌──────────┐                    │
-  │    │  Room A  │            │  Room C  │                    │
-  │    └────┬─────┘            └──────────┘                    │
-  │         │                                                  │
-  │         ▼                                                  │
-  │    ┌──────────┐      ┌──────────┐                          │
-  │    │  Closet  │ ───▶ │  Drawer  │                          │
-  │    └──────────┘      └──────────┘                          │
+  ┌─────────┼───────────────────────────────────────────────────┐
+  │  WING: Project                                              │
+  │         │                                                   │
+  │    ┌────┴─────┐  ──hall──  ┌──────────┐                     │
+  │    │  Room A  │            │  Room C  │                     │
+  │    └────┬─────┘            └──────────┘                     │
+  │         │                                                   │
+  │         ▼                                                   │
+  │    ┌──────────┐      ┌──────────┐                           │
+  │    │  Closet  │ ───▶ │  Drawer  │                           │
+  │    └──────────┘      └──────────┘                           │
   └─────────────────────────────────────────────────────────────┘
 ```
 
@@ -468,6 +468,21 @@ claude plugin install --scope user mempalace
 
 # Or manually
 claude mcp add mempalace -- python -m mempalace.mcp_server
+```
+
+### Client Compatibility
+
+| Client | Recommended launch | Notes |
+|--------|-------------------|-------|
+| Claude Desktop / Cursor / VS Code / Roo | `uvx mempalace` | Longer launch timeout, handles env isolation |
+| LM Studio | Direct Python path | `uvx` may exit with code 1 due to stdio handshake timing |
+| AnythingLLM | `python -m mempalace.mcp_server` | Requires ping support (v3.1.1+) |
+
+If `uvx` doesn't work for your client, use the direct Python path from your environment:
+```bash
+# Find which python has mempalace
+python -c "import mempalace; print(mempalace.__file__)"
+# Then use that python in your MCP config
 ```
 
 ### 19 Tools

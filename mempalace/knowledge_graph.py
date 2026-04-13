@@ -87,13 +87,19 @@ class KnowledgeGraph:
             CREATE INDEX IF NOT EXISTS idx_triples_object ON triples(object);
             CREATE INDEX IF NOT EXISTS idx_triples_predicate ON triples(predicate);
             CREATE INDEX IF NOT EXISTS idx_triples_valid ON triples(valid_from, valid_to);
+
+            CREATE UNIQUE INDEX IF NOT EXISTS idx_triples_active_unique
+                ON triples(subject, predicate, object)
+                WHERE valid_to IS NULL;
         """)
         conn.commit()
 
     def _conn(self):
         with self._lock:
             if self._connection is None:
-                self._connection = sqlite3.connect(self.db_path, timeout=10, check_same_thread=False)
+                self._connection = sqlite3.connect(
+                    self.db_path, timeout=10, check_same_thread=False
+                )
                 self._connection.execute("PRAGMA journal_mode=WAL")
                 self._connection.row_factory = sqlite3.Row
             return self._connection
@@ -178,21 +184,30 @@ class KnowledgeGraph:
 
             triple_id = f"t_{sub_id}_{pred}_{obj_id}_{hashlib.sha256(f'{valid_from}{datetime.now().isoformat()}'.encode()).hexdigest()[:12]}"
 
-            conn.execute(
-                """INSERT INTO triples (id, subject, predicate, object, valid_from, valid_to, confidence, source_closet, source_file)
-                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-                (
-                    triple_id,
-                    sub_id,
-                    pred,
-                    obj_id,
-                    valid_from,
-                    valid_to,
-                    confidence,
-                    source_closet,
-                    source_file,
-                ),
-            )
+            try:
+                conn.execute(
+                    """INSERT INTO triples (id, subject, predicate, object, valid_from, valid_to, confidence, source_closet, source_file)
+                       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                    (
+                        triple_id,
+                        sub_id,
+                        pred,
+                        obj_id,
+                        valid_from,
+                        valid_to,
+                        confidence,
+                        source_closet,
+                        source_file,
+                    ),
+                )
+            except sqlite3.IntegrityError:
+                # Race condition: another thread inserted the same active triple
+                existing = conn.execute(
+                    "SELECT id FROM triples WHERE subject=? AND predicate=? AND object=? AND valid_to IS NULL",
+                    (sub_id, pred, obj_id),
+                ).fetchone()
+                if existing:
+                    return existing["id"]
         return triple_id
 
     def invalidate(self, subject: str, predicate: str, obj: str, ended: str = None):

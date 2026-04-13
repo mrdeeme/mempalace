@@ -214,6 +214,21 @@ def test_precompact_always_blocks(tmp_path):
     assert result["reason"] == PRECOMPACT_BLOCK_REASON
 
 
+# --- Block reasons contain explicit MCP tool names (#622) ---
+
+
+def test_stop_block_reason_contains_mcp_tools():
+    """STOP_BLOCK_REASON must reference explicit MCP tool names (#622)."""
+    assert "mempalace_add_drawer" in STOP_BLOCK_REASON
+    assert "mempalace_diary_write" in STOP_BLOCK_REASON
+
+
+def test_precompact_block_reason_contains_mcp_tools():
+    """PRECOMPACT_BLOCK_REASON must reference explicit MCP tool names (#622)."""
+    assert "mempalace_add_drawer" in PRECOMPACT_BLOCK_REASON
+    assert "mempalace_diary_write" in PRECOMPACT_BLOCK_REASON
+
+
 # --- _log ---
 
 

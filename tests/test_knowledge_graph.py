@@ -5,6 +5,8 @@ Covers: entity CRUD, triple CRUD, temporal queries, invalidation,
 timeline, stats, and edge cases (duplicate triples, ID collisions).
 """
 
+import pytest
+
 
 class TestEntityOperations:
     def test_add_entity(self, kg):
@@ -44,6 +46,21 @@ class TestTripleOperations:
         kg.invalidate("Alice", "works_at", "Acme", ended="2025-01-01")
         tid2 = kg.add_triple("Alice", "works_at", "Acme")
         assert tid1 != tid2  # new triple since old one was closed
+
+    def test_unique_index_prevents_active_duplicates(self, kg):
+        """UNIQUE partial index on active triples prevents duplicates (#655)."""
+        import sqlite3
+
+        kg.add_triple("Alice", "knows", "Bob")
+        conn = kg._conn()
+        # Manually try to insert a duplicate active triple
+        with pytest.raises(sqlite3.IntegrityError):
+            with conn:
+                conn.execute(
+                    "INSERT INTO triples (id, subject, predicate, object, valid_from) "
+                    "VALUES ('dup_id', 'alice', 'knows', 'bob', '2025-01-01')"
+                )
+        conn.close()
 
 
 class TestQueries:

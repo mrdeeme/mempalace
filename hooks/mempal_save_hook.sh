@@ -56,6 +56,20 @@ SAVE_INTERVAL=15  # Save every N human messages (adjust to taste)
 STATE_DIR="$HOME/.mempalace/hook_state"
 mkdir -p "$STATE_DIR"
 
+# Detect the Python that has mempalace installed.
+# Needed when mempalace is in a pipx/uv venv under a different Python than
+# the default python3 on PATH (e.g. python3 → 3.14 but mempalace needs 3.13).
+# Set MEMPAL_PYTHON to override auto-detection.
+if [ -z "$MEMPAL_PYTHON" ]; then
+    for _candidate in python3 python; do
+        if command -v "$_candidate" >/dev/null 2>&1 && "$_candidate" -c "import mempalace" 2>/dev/null; then
+            MEMPAL_PYTHON="$_candidate"
+            break
+        fi
+    done
+    MEMPAL_PYTHON="${MEMPAL_PYTHON:-python3}"
+fi
+
 # Optional: set to the directory you want auto-ingested on each save trigger.
 # Example: MEMPAL_DIR="$HOME/conversations"
 # Leave empty to skip auto-ingest (AI handles saving via the block reason).
@@ -144,7 +158,7 @@ if [ "$SINCE_LAST" -ge "$SAVE_INTERVAL" ] && [ "$EXCHANGE_COUNT" -gt 0 ]; then
     if [ -n "$MEMPAL_DIR" ] && [ -d "$MEMPAL_DIR" ]; then
         SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
         REPO_DIR="$(dirname "$SCRIPT_DIR")"
-        python3 -m mempalace mine "$MEMPAL_DIR" >> "$STATE_DIR/hook.log" 2>&1 &
+        $MEMPAL_PYTHON -m mempalace mine "$MEMPAL_DIR" >> "$STATE_DIR/hook.log" 2>&1 &
     fi
 
     # Block the AI and tell it to save
@@ -152,7 +166,7 @@ if [ "$SINCE_LAST" -ge "$SAVE_INTERVAL" ] && [ "$EXCHANGE_COUNT" -gt 0 ]; then
     cat << 'HOOKJSON'
 {
   "decision": "block",
-  "reason": "AUTO-SAVE checkpoint. Save key topics, decisions, quotes, and code from this session to your memory system. Organize into appropriate categories. Use verbatim quotes where possible. Continue conversation after saving."
+  "reason": "AUTO-SAVE checkpoint. Use the mempalace_add_drawer and mempalace_diary_write MCP tools to save key topics, decisions, quotes, and code from this session. Organize into appropriate wings and rooms. Use verbatim quotes where possible. Continue conversation after saving."
 }
 HOOKJSON
 else

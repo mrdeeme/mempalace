@@ -93,11 +93,13 @@ class TestFileAlreadyMined:
         collection.add(
             ids=["d1"],
             documents=["content"],
-            metadatas=[{
-                "source_file": str(test_file),
-                "source_mtime": str(mtime),
-                "wing": "test",
-            }],
+            metadatas=[
+                {
+                    "source_file": str(test_file),
+                    "source_mtime": str(mtime),
+                    "wing": "test",
+                }
+            ],
         )
         assert file_already_mined(collection, str(test_file), check_mtime=True) is True
 
@@ -109,11 +111,13 @@ class TestFileAlreadyMined:
         collection.add(
             ids=["d1"],
             documents=["content"],
-            metadatas=[{
-                "source_file": str(test_file),
-                "source_mtime": str(old_mtime - 100),
-                "wing": "test",
-            }],
+            metadatas=[
+                {
+                    "source_file": str(test_file),
+                    "source_mtime": str(old_mtime - 100),
+                    "wing": "test",
+                }
+            ],
         )
         assert file_already_mined(collection, str(test_file), check_mtime=True) is False
 

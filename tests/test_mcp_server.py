@@ -138,6 +138,14 @@ class TestHandleRequest:
         resp = handle_request({"method": "unknown/method", "id": 4, "params": {}})
         assert resp["error"]["code"] == -32601
 
+    def test_ping_returns_empty_result(self):
+        """MCP ping returns empty result for keepalive (#584)."""
+        from mempalace.mcp_server import handle_request
+
+        resp = handle_request({"method": "ping", "id": 99, "params": {}})
+        assert resp["id"] == 99
+        assert resp["result"] == {}
+
     def test_tools_call_dispatches(self, monkeypatch, config, palace_path, seeded_kg):
         _patch_mcp_server(monkeypatch, config, seeded_kg)
         from mempalace.mcp_server import handle_request
@@ -252,7 +260,9 @@ class TestSearchTool:
         result = tool_search(query="database", room="backend")
         assert all(r["room"] == "backend" for r in result["results"])
 
-    def test_search_limit_clamped_high(self, monkeypatch, config, palace_path, seeded_collection, kg):
+    def test_search_limit_clamped_high(
+        self, monkeypatch, config, palace_path, seeded_collection, kg
+    ):
         """limit > 100 is clamped to 100 (#477)."""
         _patch_mcp_server(monkeypatch, config, kg)
         from mempalace.mcp_server import tool_search
@@ -260,7 +270,9 @@ class TestSearchTool:
         result = tool_search(query="JWT", limit=999)
         assert "results" in result
 
-    def test_search_limit_clamped_low(self, monkeypatch, config, palace_path, seeded_collection, kg):
+    def test_search_limit_clamped_low(
+        self, monkeypatch, config, palace_path, seeded_collection, kg
+    ):
         """limit < 1 is clamped to 1 (#477)."""
         _patch_mcp_server(monkeypatch, config, kg)
         from mempalace.mcp_server import tool_search
@@ -310,6 +322,20 @@ class TestWriteTools:
         result2 = tool_add_drawer(wing="w", room="r", content=content)
         assert result2["success"] is True
         assert result2["reason"] == "already_exists"
+
+    def test_add_drawer_full_content_hash_no_collision(self, monkeypatch, config, palace_path, kg):
+        """Two docs sharing a 100-char prefix get different drawer_ids (#715)."""
+        _patch_mcp_server(monkeypatch, config, kg)
+        _client, _col = _get_collection(palace_path, create=True)
+        del _client
+        from mempalace.mcp_server import tool_add_drawer
+
+        shared_prefix = "A" * 200
+        r1 = tool_add_drawer(wing="w", room="r", content=shared_prefix + " ending ONE")
+        r2 = tool_add_drawer(wing="w", room="r", content=shared_prefix + " ending TWO")
+        assert r1["success"] is True
+        assert r2["success"] is True
+        assert r1["drawer_id"] != r2["drawer_id"]
 
     def test_delete_drawer(self, monkeypatch, config, palace_path, seeded_collection, kg):
         _patch_mcp_server(monkeypatch, config, kg)

@@ -27,11 +27,16 @@ class TestConcurrentSearch:
         palace_path = str(tmp_path / "palace")
         client = chromadb.PersistentClient(path=palace_path)
         col = client.get_or_create_collection("mempalace_drawers")
-        docs = [f"Document about topic {i} with enough content to be meaningful." for i in range(50)]
+        docs = [
+            f"Document about topic {i} with enough content to be meaningful." for i in range(50)
+        ]
         col.add(
             ids=[f"d_{i}" for i in range(50)],
             documents=docs,
-            metadatas=[{"wing": "test", "room": "room", "source_file": f"f{i}.py", "chunk_index": 0} for i in range(50)],
+            metadatas=[
+                {"wing": "test", "room": "room", "source_file": f"f{i}.py", "chunk_index": 0}
+                for i in range(50)
+            ],
         )
         del client
         return palace_path
@@ -56,6 +61,7 @@ class TestConcurrentSearch:
 
     def test_parallel_reads_return_valid_data(self, populated_palace):
         """Results from concurrent searches should have consistent structure."""
+
         def search_task(query):
             return search_memories(query, palace_path=populated_palace, n_results=3)
 
@@ -90,10 +96,7 @@ class TestConcurrentKGWrites:
                 except Exception as e:
                     errors.append(str(e))
 
-        threads = [
-            threading.Thread(target=add_entities, args=(t,))
-            for t in range(n_threads)
-        ]
+        threads = [threading.Thread(target=add_entities, args=(t,)) for t in range(n_threads)]
         for t in threads:
             t.start()
         for t in threads:
@@ -125,10 +128,7 @@ class TestConcurrentKGWrites:
                 except Exception as e:
                     errors.append(str(e))
 
-        threads = [
-            threading.Thread(target=add_relations, args=(t,))
-            for t in range(4)
-        ]
+        threads = [threading.Thread(target=add_relations, args=(t,)) for t in range(4)]
         for t in threads:
             t.start()
         for t in threads:

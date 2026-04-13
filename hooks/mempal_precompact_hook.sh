@@ -49,6 +49,18 @@
 STATE_DIR="$HOME/.mempalace/hook_state"
 mkdir -p "$STATE_DIR"
 
+# Detect the Python that has mempalace installed.
+# Set MEMPAL_PYTHON to override auto-detection.
+if [ -z "$MEMPAL_PYTHON" ]; then
+    for _candidate in python3 python; do
+        if command -v "$_candidate" >/dev/null 2>&1 && "$_candidate" -c "import mempalace" 2>/dev/null; then
+            MEMPAL_PYTHON="$_candidate"
+            break
+        fi
+    done
+    MEMPAL_PYTHON="${MEMPAL_PYTHON:-python3}"
+fi
+
 # Optional: set to the directory you want auto-ingested before compaction.
 # Example: MEMPAL_DIR="$HOME/conversations"
 # Leave empty to skip auto-ingest (AI handles saving via the block reason).
@@ -65,13 +77,13 @@ echo "[$(date '+%H:%M:%S')] PRE-COMPACT triggered for session $SESSION_ID" >> "$
 if [ -n "$MEMPAL_DIR" ] && [ -d "$MEMPAL_DIR" ]; then
     SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
     REPO_DIR="$(dirname "$SCRIPT_DIR")"
-    python3 -m mempalace mine "$MEMPAL_DIR" >> "$STATE_DIR/hook.log" 2>&1
+    $MEMPAL_PYTHON -m mempalace mine "$MEMPAL_DIR" >> "$STATE_DIR/hook.log" 2>&1
 fi
 
 # Always block — compaction = save everything
 cat << 'HOOKJSON'
 {
   "decision": "block",
-  "reason": "COMPACTION IMMINENT. Save ALL topics, decisions, quotes, code, and important context from this session to your memory system. Be thorough — after compaction, detailed context will be lost. Organize into appropriate categories. Use verbatim quotes where possible. Save everything, then allow compaction to proceed."
+  "reason": "COMPACTION IMMINENT. Use the mempalace_add_drawer and mempalace_diary_write MCP tools to save ALL topics, decisions, quotes, code, and important context from this session. Be thorough — after compaction, detailed context will be lost. Organize into appropriate wings and rooms. Use verbatim quotes where possible. Save everything, then allow compaction to proceed."
 }
 HOOKJSON
